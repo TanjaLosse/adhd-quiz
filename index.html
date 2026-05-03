@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ADHD Screening Quiz (DIVA-5 based)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --navy: #1a1a2e;
+      --teal: #0077b6;
+      --teal-light: #e8f4fd;
+      --teal-dark: #005f8e;
+      --gray-bg: #f8f9fa;
+      --gray-border: #e2e8f0;
+      --gray-text: #64748b;
+      --white: #ffffff;
+      --yes-green: #0d9488;
+      --yes-green-hover: #0f766e;
+      --no-red: #64748b;
+      --no-red-hover: #475569;
+      --radius: 16px;
+      --shadow: 0 4px 24px rgba(0,0,0,0.08);
+      --shadow-hover: 0 8px 32px rgba(0,119,182,0.18);
+    }
+
+    html, body {
+      height: 100%;
+      font-family: 'Inter', sans-serif;
+      background: var(--gray-bg);
+      color: var(--navy);
+      line-height: 1.6;
+    }
+
+    /* ── Progress bar ── */
+    #progress-bar-container {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      height: 4px;
+      background: var(--gray-border);
+      z-index: 100;
+      display: none;
+    }
+    #progress-bar {
+      height: 100%;
+      background: linear-gradient(90deg, var(--teal), #48cae4);
+      width: 0%;
+      transition: width 0.4s cubic-bezier(0.4,0,0.2,1);
+      border-radius: 0 4px 4px 0;
+    }
+
+    /* ── Layout ── */
+    #app {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px 48px;
+    }
+
+    /* ── Screens ── */
+    .screen {
+      width: 100%;
+      max-width: 640px;
+      animation: fadeIn 0.35s ease both;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(14px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .card {
+      background: var(--white);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 40px;
+    }
+
+    @media (max-width: 480px) {
+      .card { padding: 28px 20px; }
+    }
+
+    /* ── Intro ── */
+    .intro-badge {
+      display: inline-block;
+      background: var(--teal-light);
+      color: var(--teal);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 4px 12px;
+      border-radius: 20px;
+      margin-bottom: 20px;
+    }
+
+    .intro-title {
+      font-size: clamp(24px, 5vw, 32px);
+      font-weight: 700;
+      color: var(--navy);
+      line-height: 1.25;
+      margin-bottom: 16px;
+    }
+
+    .intro-desc {
+      color: var(--gray-text);
+      font-size: 16px;
+      margin-bottom: 24px;
+    }
+
+    .disclaimer {
+      background: var(--gray-bg);
+      border-left: 3px solid var(--teal);
+      border-radius: 0 8px 8px 0;
+      padding: 14px 16px;
+      font-size: 13.5px;
+      color: var(--gray-text);
+      margin-bottom: 32px;
+      line-height: 1.5;
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--teal);
+      color: var(--white);
+      font-family: 'Inter', sans-serif;
+      font-size: 16px;
+      font-weight: 600;
+      border: none;
+      border-radius: 12px;
+      padding: 14px 32px;
+      cursor: pointer;
+      transition: background 0.18s, transform 0.12s, box-shadow 0.18s;
+      box-shadow: 0 2px 12px rgba(0,119,182,0.25);
+    }
+    .btn-primary:hover {
+      background: var(--teal-dark);
+      box-shadow: var(--shadow-hover);
+      transform: translateY(-1px);
+    }
+    .btn-primary:active { transform: translateY(0); }
+
+    /* ── Question card ── */
+    .part-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--teal);
+      margin-bottom: 6px;
+    }
+
+    .symptom-code {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--gray-text);
+      margin-bottom: 12px;
+    }
+
+    .question-phase {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 20px;
+      margin-bottom: 14px;
+    }
+    .phase-adult {
+      background: #e8f4fd;
+      color: var(--teal);
+    }
+    .phase-child {
+      background: #fef3c7;
+      color: #92400e;
+    }
+
+    .question-text {
+      font-size: clamp(17px, 3vw, 20px);
+      font-weight: 500;
+      color: var(--navy);
+      line-height: 1.5;
+      margin-bottom: 32px;
+    }
+
+    /* ── Yes / No buttons ── */
+    .answer-buttons {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    .btn-answer {
+      font-family: 'Inter', sans-serif;
+      font-size: 17px;
+      font-weight: 600;
+      border: 2px solid transparent;
+      border-radius: 12px;
+      padding: 16px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .btn-yes {
+      background: #f0fdfa;
+      color: var(--yes-green);
+      border-color: #99f6e4;
+    }
+    .btn-yes:hover {
+      background: var(--yes-green);
+      color: var(--white);
+      border-color: var(--yes-green);
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(13,148,136,0.3);
+    }
+    .btn-yes:active { transform: translateY(0); box-shadow: none; }
+
+    .btn-no {
+      background: #f8fafc;
+      color: var(--no-red);
+      border-color: var(--gray-border);
+    }
+    .btn-no:hover {
+      background: var(--no-red);
+      color: var(--white);
+      border-color: var(--no-red);
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(100,116,139,0.25);
+    }
+    .btn-no:active { transform: translateY(0); box-shadow: none; }
+
+    .btn-answer.selected-yes {
+      background: var(--yes-green);
+      color: var(--white);
+      border-color: var(--yes-green);
+    }
+    .btn-answer.selected-no {
+      background: var(--no-red);
+      color: var(--white);
+      border-color: var(--no-red);
+    }
+
+    /* ── Part header ── */
+    .part-header-card {
+      background: linear-gradient(135deg, var(--teal) 0%, #0096c7 100%);
+      color: var(--white);
+      border-radius: var(--radius);
+      padding: 36px 40px;
+      box-shadow: 0 6px 28px rgba(0,119,182,0.3);
+      text-align: center;
+    }
+    .part-header-card h2 {
+      font-size: clamp(20px, 4vw, 26px);
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+    .part-header-card p {
+      font-size: 15px;
+      opacity: 0.88;
+      line-height: 1.5;
+      margin-bottom: 28px;
+    }
+
+    /* ── Functional Impairment questions ── */
+    .functional-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--teal);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      margin-bottom: 10px;
+    }
+
+    /* ── Results ── */
+    .results-title-bar {
+      margin-bottom: 28px;
+    }
+    .results-title-bar h2 {
+      font-size: clamp(20px, 4vw, 26px);
+      font-weight: 700;
+      color: var(--navy);
+      margin-bottom: 6px;
+    }
+    .results-title-bar p {
+      color: var(--gray-text);
+      font-size: 14px;
+    }
+
+    .score-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 24px;
+    }
+    .score-table th {
+      text-align: left;
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--gray-text);
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--gray-border);
+    }
+    .score-table td {
+      padding: 12px 10px;
+      border-bottom: 1px solid var(--gray-border);
+      font-size: 15px;
+    }
+    .score-table tr:last-child td { border-bottom: none; }
+
+    .score-bar-wrap {
+      background: var(--gray-border);
+      border-radius: 6px;
+      height: 8px;
+      width: 100%;
+      overflow: hidden;
+      margin-top: 4px;
+    }
+    .score-bar-fill {
+      height: 100%;
+      border-radius: 6px;
+      transition: width 0.6s cubic-bezier(0.4,0,0.2,1);
+    }
+    .bar-attention { background: linear-gradient(90deg, #0077b6, #48cae4); }
+    .bar-hi        { background: linear-gradient(90deg, #7c3aed, #a78bfa); }
+
+    .threshold-badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 10px;
+      margin-left: 8px;
+      vertical-align: middle;
+    }
+    .badge-met    { background: #d1fae5; color: #065f46; }
+    .badge-notmet { background: #f1f5f9; color: var(--gray-text); }
+
+    .criteria-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--gray-border);
+      font-size: 15px;
+    }
+    .criteria-row:last-child { border-bottom: none; }
+    .criteria-icon { font-size: 18px; flex-shrink: 0; }
+
+    .result-outcome {
+      border-radius: 12px;
+      padding: 24px;
+      margin-top: 24px;
+      margin-bottom: 24px;
+    }
+    .outcome-positive {
+      background: linear-gradient(135deg, #eff6ff, #e0f2fe);
+      border: 1px solid #bae6fd;
+    }
+    .outcome-negative {
+      background: var(--gray-bg);
+      border: 1px solid var(--gray-border);
+    }
+    .result-outcome h3 {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--navy);
+      margin-bottom: 10px;
+    }
+    .result-outcome p {
+      font-size: 15px;
+      color: #334155;
+      line-height: 1.6;
+    }
+
+    .important-notice {
+      background: #fefce8;
+      border: 1px solid #fde68a;
+      border-radius: 10px;
+      padding: 16px;
+      font-size: 13.5px;
+      color: #78350f;
+      line-height: 1.6;
+      margin-bottom: 24px;
+    }
+
+    /* ── Section divider ── */
+    .section-label {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--gray-text);
+      margin: 20px 0 12px;
+    }
+
+    /* ── Utility ── */
+    .mt-4  { margin-top: 16px; }
+    .mb-0  { margin-bottom: 0; }
+    .fade-out { animation: fadeOut 0.25s ease forwards; }
+    @keyframes fadeOut {
+      to { opacity: 0; transform: translateY(-10px); }
+    }
+  </style>
+</head>
+<body>
+
+<div id="progress-bar-container">
+  <div id="progress-bar"></div>
+</div>
+
+<div id="app">
+  <!-- screens injected here -->
+</div>
+
+<script>
+'use strict';
+
+// ─── Data ────────────────────────────────────────────────────────────────────
+
+const ATTENTION_SYMPTOMS = [
+  { code: 'A1', text: 'Do you often fail to give close attention to details, or make careless mistakes at work or during other activities?' },
+  { code: 'A2', text: 'Do you often have difficulty sustaining attention on tasks or activities?' },
+  { code: 'A3', text: 'Do you often seem not to listen when spoken to directly?' },
+  { code: 'A4', text: 'Do you often fail to follow through on instructions and fail to finish tasks or duties?' },
+  { code: 'A5', text: 'Do you often have difficulty organizing tasks and activities?' },
+  { code: 'A6', text: 'Do you often avoid, dislike, or are reluctant to engage in tasks that require sustained mental effort?' },
+  { code: 'A7', text: 'Do you often lose things necessary for tasks or activities?' },
+  { code: 'A8', text: 'Are you often easily distracted by external stimuli?' },
+  { code: 'A9', text: 'Are you often forgetful in daily activities?' },
+];
+
+const HI_SYMPTOMS = [
+  { code: 'H/I 1', text: 'Do you often fidget with your hands or feet, or squirm in your seat?' },
+  { code: 'H/I 2', text: 'Do you often leave your seat in situations where remaining seated is expected?' },
+  { code: 'H/I 3', text: 'Do you often feel restless?' },
+  { code: 'H/I 4', text: 'Do you often have difficulty engaging in leisure activities quietly?' },
+  { code: 'H/I 5', text: "Do you often feel 'on the go' or act as if 'driven by a motor'?" },
+  { code: 'H/I 6', text: 'Do you often talk excessively?' },
+  { code: 'H/I 7', text: 'Do you often blurt out answers before a question has been completed?' },
+  { code: 'H/I 8', text: 'Do you often have difficulty waiting your turn?' },
+  { code: 'H/I 9', text: 'Do you often interrupt or intrude on others?' },
+];
+
+const FUNCTIONAL_QUESTIONS = [
+  { key: 'q_b',        label: 'Criterion B', text: 'Did several of these symptoms appear before the age of 12?' },
+  { key: 'q_c_adult',  label: 'Criterion C – Adult', text: 'Do these symptoms cause significant impairment in 2 or more areas of your adult life (e.g. work, relationships, social life, hobbies, self-esteem)?' },
+  { key: 'q_c_child',  label: 'Criterion C – Childhood', text: 'Did these symptoms cause significant impairment in 2 or more areas during your childhood (e.g. school, family, friendships)?' },
+];
+
+// ─── State ───────────────────────────────────────────────────────────────────
+
+const state = {
+  attention_adult:  new Array(9).fill(null),
+  attention_child:  new Array(9).fill(null),
+  hi_adult:         new Array(9).fill(null),
+  hi_child:         new Array(9).fill(null),
+  q_b:              null,
+  q_c_adult:        null,
+  q_c_child:        null,
+};
+
+// Build a flat list of steps
+// Each step: { type, ... }
+function buildSteps() {
+  const steps = [];
+  steps.push({ type: 'part-header', part: 1,
+    title: 'Part 1 — Attention',
+    desc: 'The following 9 questions ask about difficulties with attention and concentration. For each one, you\'ll answer for both your adult life and your childhood.' });
+
+  ATTENTION_SYMPTOMS.forEach((s, i) => {
+    steps.push({ type: 'symptom', part: 1, index: i, symptom: s, phase: 'adult', stateKey: 'attention_adult' });
+    steps.push({ type: 'symptom', part: 1, index: i, symptom: s, phase: 'child', stateKey: 'attention_child' });
+  });
+
+  steps.push({ type: 'part-header', part: 2,
+    title: 'Part 2 — Hyperactivity & Impulsivity',
+    desc: 'The next 9 questions focus on hyperactivity and impulsivity. Again, answer for both adulthood and childhood.' });
+
+  HI_SYMPTOMS.forEach((s, i) => {
+    steps.push({ type: 'symptom', part: 2, index: i, symptom: s, phase: 'adult', stateKey: 'hi_adult' });
+    steps.push({ type: 'symptom', part: 2, index: i, symptom: s, phase: 'child', stateKey: 'hi_child' });
+  });
+
+  steps.push({ type: 'part-header', part: 3,
+    title: 'Part 3 — Functional Impairment',
+    desc: 'Just a few final questions to understand how these symptoms may have affected your daily life.' });
+
+  FUNCTIONAL_QUESTIONS.forEach(q => {
+    steps.push({ type: 'functional', question: q });
+  });
+
+  return steps;
+}
+
+const STEPS = buildSteps();
+let currentStep = -1; // -1 = intro
+
+// ─── Helpers ─────────────────────────────────────────────────────────────────
+
+function countYes(arr) { return arr.filter(v => v === true).length; }
+
+function getProgress() {
+  if (currentStep < 0) return 0;
+  // skip part-header steps from total count for cleaner progress
+  const answerSteps = STEPS.filter(s => s.type !== 'part-header').length;
+  const answeredSoFar = STEPS.slice(0, currentStep + 1)
+    .filter(s => s.type !== 'part-header').length;
+  return Math.round((answeredSoFar / answerSteps) * 100);
+}
+
+function setProgress(pct) {
+  document.getElementById('progress-bar').style.width = pct + '%';
+}
+
+function render(html, showProgress = true) {
+  const app = document.getElementById('app');
+  app.classList.add('fade-out');
+  setTimeout(() => {
+    app.innerHTML = html;
+    app.classList.remove('fade-out');
+    app.style.animation = 'none';
+    requestAnimationFrame(() => {
+      app.style.animation = '';
+    });
+    const pbContainer = document.getElementById('progress-bar-container');
+    pbContainer.style.display = showProgress ? 'block' : 'none';
+    if (showProgress) setProgress(getProgress());
+  }, 220);
+}
+
+// ─── Screens ─────────────────────────────────────────────────────────────────
+
+function showIntro() {
+  currentStep = -1;
+  render(`
+    <div class="screen">
+      <div class="card">
+        <div class="intro-badge">Self-Assessment Tool</div>
+        <h1 class="intro-title">ADHD Screening Quiz<br><span style="color:var(--teal)">DIVA-5 based</span></h1>
+        <p class="intro-desc">
+          This quiz walks you through the key symptom areas used in the DIVA-5 structured interview for adult ADHD.
+          It covers attention difficulties, hyperactivity and impulsivity, and functional impairment — both now and during childhood.
+        </p>
+        <div class="disclaimer">
+          <strong>Important:</strong> This screening tool is based on the DIVA-5 diagnostic interview for adult ADHD.
+          It is not a substitute for a professional clinical diagnosis. If you have concerns about ADHD,
+          please consult a qualified healthcare professional.
+        </div>
+        <button class="btn-primary" onclick="startQuiz()">
+          Start Quiz
+          <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+        </button>
+        <p style="font-size:13px;color:var(--gray-text);margin-top:14px;">Takes about 5–8 minutes &nbsp;·&nbsp; No login required</p>
+      </div>
+    </div>
+  `, false);
+}
+
+function startQuiz() {
+  currentStep = 0;
+  showStep(currentStep);
+}
+
+function showStep(index) {
+  if (index >= STEPS.length) {
+    showResults();
+    return;
+  }
+  currentStep = index;
+  const step = STEPS[index];
+
+  if (step.type === 'part-header') {
+    renderPartHeader(step);
+  } else if (step.type === 'symptom') {
+    renderSymptomQuestion(step);
+  } else if (step.type === 'functional') {
+    renderFunctionalQuestion(step);
+  }
+}
+
+function renderPartHeader(step) {
+  const totalSteps = STEPS.length;
+  const html = `
+    <div class="screen">
+      <div class="part-header-card">
+        <div style="font-size:13px;font-weight:600;opacity:0.75;margin-bottom:8px;letter-spacing:0.06em;text-transform:uppercase;">
+          Part ${step.part} of 3
+        </div>
+        <h2>${step.title}</h2>
+        <p>${step.desc}</p>
+        <button class="btn-primary" style="background:rgba(255,255,255,0.2);border:2px solid rgba(255,255,255,0.5);backdrop-filter:blur(4px);" onclick="advanceStep()">
+          Continue
+          <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+        </button>
+      </div>
+    </div>
+  `;
+  render(html);
+}
+
+function renderSymptomQuestion(step) {
+  const { index, symptom, phase, stateKey, part } = step;
+  const isAdult = phase === 'adult';
+  const phaseLabel = isAdult
+    ? '<span class="question-phase phase-adult">As an adult (last 6 months)</span>'
+    : '<span class="question-phase phase-child">As a child (ages 5–12)</span>';
+
+  const questionText = isAdult
+    ? symptom.text
+    : symptom.text;
+
+  const partLabel = part === 1 ? 'Part 1 – Attention' : 'Part 2 – Hyperactivity &amp; Impulsivity';
+
+  const html = `
+    <div class="screen">
+      <div class="card">
+        <div class="part-label">${partLabel}</div>
+        <div class="symptom-code">${symptom.code}</div>
+        ${phaseLabel}
+        <div class="question-text">${questionText}</div>
+        <div class="answer-buttons">
+          <button class="btn-answer btn-yes" onclick="answerSymptom(true)">Yes</button>
+          <button class="btn-answer btn-no" onclick="answerSymptom(false)">No</button>
+        </div>
+      </div>
+    </div>
+  `;
+  render(html);
+}
+
+function renderFunctionalQuestion(step) {
+  const { question } = step;
+  const html = `
+    <div class="screen">
+      <div class="card">
+        <div class="functional-label">Part 3 – Functional Impairment</div>
+        <div class="symptom-code" style="margin-bottom:20px;">${question.label}</div>
+        <div class="question-text">${question.text}</div>
+        <div class="answer-buttons">
+          <button class="btn-answer btn-yes" onclick="answerFunctional(true)">Yes</button>
+          <button class="btn-answer btn-no" onclick="answerFunctional(false)">No</button>
+        </div>
+      </div>
+    </div>
+  `;
+  render(html);
+}
+
+function advanceStep() {
+  showStep(currentStep + 1);
+}
+
+function answerSymptom(value) {
+  const step = STEPS[currentStep];
+  state[step.stateKey][step.index] = value;
+  // brief visual flash
+  const btn = value
+    ? document.querySelector('.btn-yes')
+    : document.querySelector('.btn-no');
+  if (btn) {
+    btn.classList.add(value ? 'selected-yes' : 'selected-no');
+  }
+  setTimeout(() => showStep(currentStep + 1), 180);
+}
+
+function answerFunctional(value) {
+  const step = STEPS[currentStep];
+  state[step.question.key] = value;
+  const btn = value
+    ? document.querySelector('.btn-yes')
+    : document.querySelector('.btn-no');
+  if (btn) btn.classList.add(value ? 'selected-yes' : 'selected-no');
+  setTimeout(() => showStep(currentStep + 1), 180);
+}
+
+// ─── Results ─────────────────────────────────────────────────────────────────
+
+function showResults() {
+  const adult_attention = countYes(state.attention_adult);
+  const child_attention = countYes(state.attention_child);
+  const adult_hi        = countYes(state.hi_adult);
+  const child_hi        = countYes(state.hi_child);
+
+  const attn_threshold = 5;
+  const hi_threshold   = 5;
+  const child_threshold = 3;
+
+  const attn_adult_met = adult_attention >= attn_threshold;
+  const attn_child_met = child_attention >= child_threshold;
+  const hi_adult_met   = adult_hi >= hi_threshold;
+  const hi_child_met   = child_hi >= child_threshold;
+
+  const child_any_met  = attn_child_met || hi_child_met;
+
+  const crit_b     = state.q_b;
+  const crit_c_ad  = state.q_c_adult;
+  const crit_c_ch  = state.q_c_child;
+
+  const impairment_met = crit_b && crit_c_ad && crit_c_ch;
+
+  // Determine presentation
+  let presentationType = 'none';
+  if (attn_adult_met && hi_adult_met)       presentationType = 'combined';
+  else if (attn_adult_met && !hi_adult_met) presentationType = 'inattentive';
+  else if (hi_adult_met && !attn_adult_met) presentationType = 'hyperactive';
+
+  // Outcome text
+  let outcomeTitle, outcomeText, outcomeClass;
+
+  if (presentationType === 'combined' && child_any_met && impairment_met) {
+    outcomeClass = 'outcome-positive';
+    outcomeTitle = 'Your responses suggest possible ADHD – Combined Presentation';
+    outcomeText  = 'You reported significant symptoms of both inattention and hyperactivity/impulsivity in adulthood that also appeared in childhood, with functional impairment in multiple life areas. These patterns are consistent with a profile that warrants professional evaluation for ADHD.';
+  } else if (presentationType === 'inattentive' && child_any_met && impairment_met) {
+    outcomeClass = 'outcome-positive';
+    outcomeTitle = 'Your responses suggest possible ADHD – Predominantly Inattentive';
+    outcomeText  = 'You reported significant difficulties with attention and concentration in adulthood, also present in childhood, with impact on daily functioning. This pattern may be consistent with the inattentive presentation of ADHD.';
+  } else if (presentationType === 'hyperactive' && child_any_met && impairment_met) {
+    outcomeClass = 'outcome-positive';
+    outcomeTitle = 'Your responses suggest possible ADHD – Predominantly Hyperactive-Impulsive';
+    outcomeText  = 'You reported significant symptoms of hyperactivity and impulsivity in adulthood, also present in childhood, affecting multiple life areas. This pattern may be consistent with the hyperactive-impulsive presentation of ADHD.';
+  } else {
+    outcomeClass = 'outcome-negative';
+    outcomeTitle = 'Your responses do not suggest ADHD at this time';
+    outcomeText  = "Based on your answers, the number of symptoms reported does not reach the clinical threshold used in ADHD screening. This does not rule out other difficulties — if you have concerns, speaking with a professional is always worthwhile.";
+  }
+
+  // Score bar widths (out of 9)
+  function barPct(n) { return Math.round((n / 9) * 100); }
+
+  function metBadge(met, text) {
+    return `<span class="threshold-badge ${met ? 'badge-met' : 'badge-notmet'}">${met ? '✓ ' : ''}${text}</span>`;
+  }
+
+  function criteriaIcon(met) { return met ? '✅' : '⬜'; }
+
+  const html = `
+    <div class="screen">
+      <div class="card">
+        <div class="results-title-bar">
+          <h2>Your Results</h2>
+          <p>Based on the DIVA-5 structured interview criteria</p>
+        </div>
+
+        <div class="section-label">Symptom Scores</div>
+        <table class="score-table">
+          <thead>
+            <tr>
+              <th>Domain</th>
+              <th>Adult</th>
+              <th>Childhood</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>
+                <strong>Attention</strong>
+                <div class="score-bar-wrap" style="margin-top:6px;">
+                  <div class="score-bar-fill bar-attention" style="width:${barPct(adult_attention)}%"></div>
+                </div>
+              </td>
+              <td>
+                ${adult_attention}/9
+                ${metBadge(attn_adult_met, '≥5')}
+              </td>
+              <td>
+                ${child_attention}/9
+                ${metBadge(attn_child_met, '≥3')}
+              </td>
+            </tr>
+            <tr>
+              <td>
+                <strong>Hyperactivity / Impulsivity</strong>
+                <div class="score-bar-wrap" style="margin-top:6px;">
+                  <div class="score-bar-fill bar-hi" style="width:${barPct(adult_hi)}%"></div>
+                </div>
+              </td>
+              <td>
+                ${adult_hi}/9
+                ${metBadge(hi_adult_met, '≥5')}
+              </td>
+              <td>
+                ${child_hi}/9
+                ${metBadge(hi_child_met, '≥3')}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="section-label">Diagnostic Criteria</div>
+        <div>
+          <div class="criteria-row">
+            <span class="criteria-icon">${criteriaIcon(crit_b)}</span>
+            <div>
+              <strong>Criterion B – Childhood onset</strong><br>
+              <span style="font-size:14px;color:var(--gray-text)">Several symptoms appeared before age 12</span>
+            </div>
+          </div>
+          <div class="criteria-row">
+            <span class="criteria-icon">${criteriaIcon(crit_c_ad)}</span>
+            <div>
+              <strong>Criterion C – Adult impairment</strong><br>
+              <span style="font-size:14px;color:var(--gray-text)">Significant impairment in ≥2 adult life areas</span>
+            </div>
+          </div>
+          <div class="criteria-row">
+            <span class="criteria-icon">${criteriaIcon(crit_c_ch)}</span>
+            <div>
+              <strong>Criterion C – Childhood impairment</strong><br>
+              <span style="font-size:14px;color:var(--gray-text)">Significant impairment in ≥2 childhood life areas</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="result-outcome ${outcomeClass}">
+          <h3>${outcomeTitle}</h3>
+          <p>${outcomeText}</p>
+        </div>
+
+        <div class="important-notice">
+          ⚕️ <strong>Important:</strong> This quiz is a self-report screening tool only, based on the DIVA-5 structured interview.
+          It cannot diagnose ADHD. A formal diagnosis requires a comprehensive evaluation by a qualified clinician.
+          Please share these results with your doctor or mental health professional.
+        </div>
+
+        <button class="btn-primary" onclick="restartQuiz()">
+          Restart Quiz
+        </button>
+      </div>
+    </div>
+  `;
+  render(html, true);
+  setProgress(100);
+}
+
+function restartQuiz() {
+  // Reset state
+  state.attention_adult.fill(null);
+  state.attention_child.fill(null);
+  state.hi_adult.fill(null);
+  state.hi_child.fill(null);
+  state.q_b = null;
+  state.q_c_adult = null;
+  state.q_c_child = null;
+  showIntro();
+}
+
+// ─── Boot ─────────────────────────────────────────────────────────────────────
+showIntro();
+</script>
+</body>
+</html>
